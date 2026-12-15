@@ -96,12 +96,12 @@ export function DayCheck(p: Props) {
           const raw = rawFromRpc(t);
           const nb: Leaf[] = [];
           const np: Hex[][] = [];
-          for (const j of [l.index - 1, l.index + 1]) {
-            if (j >= 0 && j < leaves.length && leaves[j].txHash === l.txHash) {
-              nb.push(leaves[j]);
-              np.push(proofFor(hashes, j));
-              break;
-            }
+          // Another leaf claiming the same outer liquidation (same transaction, caller, borrower and market) proves a repeat.
+          const lc = (x: string) => x.toLowerCase();
+          const j = leaves.findIndex((o, k) => k !== l.index && o.txHash === l.txHash && lc(o.caller) === lc(l.caller) && lc(o.borrower) === lc(l.borrower) && o.marketId === l.marketId);
+          if (j >= 0) {
+            nb.push(leaves[j]);
+            np.push(proofFor(hashes, j));
           }
           await probe(`Transaction of leaf ${l.index} (${short(l.txHash)})`, enc("challengeRawTx", [p.day, l, proofFor(hashes, l.index), nb, np, raw]));
         }

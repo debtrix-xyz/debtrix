@@ -8,6 +8,7 @@ import { getTape } from "@/lib/server/tape";
 import { ethFromWei, short, utc } from "@/lib/format";
 import { pageMeta } from "@/lib/seo";
 import { escapeText } from "@/lib/tape/model";
+import { JUDGEABLE } from "@/lib/ledger";
 
 export const dynamic = "force-dynamic";
 export const metadata = pageMeta({
@@ -18,10 +19,10 @@ export const metadata = pageMeta({
 
 /** Gas measured by the forge test suite (in-test, excludes the 21,000 base and calldata). Not on-chain figures. */
 const TEST_GAS = [
-  ["Deploy (creation, in-test)", "3,010,302"],
-  ["publishDay, one leaf, first write", "90,370"],
-  ["publishDay, empty day", "68,250"],
-  ["challengeRawTx on a real liquidation (fault found)", "332,113"],
+  ["Deploy (creation, in-test, 18-entry allowlist)", "3,206,704"],
+  ["publishDay, one leaf, first write", "90,410"],
+  ["publishDay, empty day", "68,294"],
+  ["challengeRawTx on a real liquidation (fault found)", "331,881"],
 ];
 
 export default async function EvidencePage() {
@@ -74,7 +75,7 @@ export default async function EvidencePage() {
           </dd>
           <dt>Constructor</dt>
           <dd>
-            publisher {DEPLOYED.publisher ? <span className="cx-mono">{DEPLOYED.publisher}</span> : "(chosen at deploy)"}, Morpho Blue <span className="cx-mono">{art.morpho}</span>
+            publisher {DEPLOYED.publisher ? <span className="cx-mono">{DEPLOYED.publisher}</span> : "(chosen at deploy)"}, Morpho Blue <span className="cx-mono">{art.morpho}</span>, and an allowlist of {JUDGEABLE.length} contracts (USDG, {JUDGEABLE.length - 2} official stock tokens, the interest rate model) whose markets the signed-transaction challenge can judge
           </dd>
           <dt>Rules</dt>
           <dd>

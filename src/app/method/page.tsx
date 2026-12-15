@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { JUDGEABLE } from "@/lib/ledger";
 import { CHAIN } from "@/config/brand";
 import { LIQUIDATE_TOPIC, MORPHO, STOCK_CODEHASH, STOCK_FACTORY, USDG_USD_FEED, ETH_USD_FEED } from "@/config/chainfacts";
 import { LEDGER_RULES } from "@/config/contracts";
@@ -97,9 +98,11 @@ export default function MethodPage() {
           </li>
           <li>
             <strong>Signed transaction</strong>: the challenger supplies the raw signed transaction whose hash a leaf names. The day is disputed when that transaction was
-            signed for another chain id (an honest day never names one), or when it is a direct call from its signer to Morpho&apos;s liquidate() with empty callback data,
-            which emits exactly one Liquidate event, and the leaf&apos;s market, borrower, caller or fixed input amount (seized assets or repaid shares) differs from the
-            calldata, or the leaf next to it names the same transaction (a second leaf for a single-event transaction).
+            signed for another chain id (an honest day never names one). Otherwise the challenge proves only the outer liquidation of a direct call on allowlisted
+            markets: a call from its signer straight to Morpho&apos;s liquidate() with empty callback data, on a market whose loan token, collateral token and interest
+            rate model are all in the list fixed at deploy ({JUDGEABLE.length} contracts: USDG, the official stock tokens and the interest rate model). The leaf is judged
+            only if it is that outer liquidation (caller = signer, same borrower, same market as the calldata). Then the day is disputed when its fixed input amount
+            (seized assets or repaid shares) differs from the calldata, or when another leaf of the day names the same transaction with the same outer identity.
           </li>
         </ul>
         <p>The contract refuses to judge (the call reverts, the day stays published):</p>
@@ -107,18 +110,20 @@ export default function MethodPage() {
           <li>a raw transaction that does not hash to the leaf&apos;s transaction hash;</li>
           <li>
             a transaction to any address other than Morpho, or to another function: routers, liquidator contracts and multicalls, which is most real liquidations (about
-            99% of the history). Their Liquidate events are real, but the calldata does not say what Morpho emitted, so a field-by-field check would wrongly dispute honest
-            days;
+            99% of the history);
           </li>
-          <li>a liquidate() with callback data: the callback may run further liquidations inside the same transaction, so one transaction can honestly hold several leaves;</li>
+          <li>a liquidate() with callback data, or on a market outside the list: a callback, a token with transfer hooks or an interest rate model can run more liquidations inside the same transaction;</li>
+          <li>
+            any leaf that is not the outer liquidation (another caller, borrower or market): it may be an honest nested liquidation, so it is never a fault, even when it
+            looks wrong;
+          </li>
           <li>amounts Morpho computes inside the call (the side not fixed by the caller, bad debt) and the USD fields: the chain keeps no state to check them against;</li>
           <li>a Liquidate event left out of the day: the totals check compares the leaves with the published totals, not with the chain;</li>
           <li>a day whose leaves are not available: a challenge needs the leaves the publisher used. If they are withheld, the day page shows the root as mismatched, but nothing can be disputed on chain.</li>
         </ul>
         <p>
-          Earlier versions of the contract asked for the challenged leaf to be the only leaf of its transaction before judging anything; that let a publisher shield a fake
-          leaf by naming its transaction twice. The current contract checks the chain id first, and treats a second leaf for a direct, callback-free liquidation as a fault
-          in itself.
+          The list assumes those tokens have no transfer hooks and the interest rate model makes no outside calls. Earlier versions judged more shapes of transaction;
+          each widening could dispute an honest day or let a fake leaf hide behind a second one, so the scope was narrowed to what the chain can prove.
         </p>
       </Block>
       <Block title="7. Limits">

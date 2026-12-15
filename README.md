@@ -54,7 +54,7 @@ The fork tests read the real chain when `DEBTRIX_FORK_URL` points at a Robinhood
 
 - `npm run typecheck`: exit 0.
 - `npm test`: 50 pass, 0 fail (partial liquidation, liquidation with bad debt, a WETH loan, a token with no feed, leaf and proof encoding, the fixture root shared with the contract, strict dates, look-alike and confusable token symbols, relay rules, raw transaction rebuild).
-- `forge test`: 58 passed: `DebtrixLedger.t.sol` 50 (incl. fuzz), `DebtrixInvariant.t.sol` 4 invariants, `DebtrixFork.t.sol` 4 (skipped without a fork URL; 4 of 4 passed against the chain the same day).
+- `forge test`: 59 passed: `DebtrixLedger.t.sol` 51 (incl. fuzz), `DebtrixInvariant.t.sol` 4 invariants, `DebtrixFork.t.sol` 4 (skipped without a fork URL; 4 of 4 passed against the chain the same day).
 - `npm run build`: every route built.
 - A browser run (Chrome, injected test wallet) against a local fork: 52 checks, including no sideways overflow from 360 to 1440 px before and after connecting, the wallet dialog, adding the network, a deliberately wrong day published on the fork, the dry run saying "would dispute", the challenge sent from the wallet, and the day read back as disputed.
 - Not run: anything on mainnet. The contract is not deployed, so no root has been published on Robinhood Chain yet.
@@ -75,9 +75,9 @@ Open http://localhost:7340. The tape, day pages and browser rebuild work with no
 |---|---|---|
 | `DebtrixLedger` | not deployed yet | — |
 
-`DebtrixLedger` stores one record per UTC day: the Merkle root of that day's liquidations, the leaf count, totals (seized USD, repaid USD, bad-debt USD) and a status. Only the publisher address fixed at deployment can publish, only for a closed day, and it cannot overwrite a published day; a day can be published again only after it was disputed. Anyone can challenge with a proof: a leaf outside the day, leaves out of order, totals that do not add up (up to 512 leaves), or a raw transaction that contradicts a leaf. The contract has no owner, no admin, no fee, no pause, no upgrade and holds no funds.
+`DebtrixLedger` stores one record per UTC day: the Merkle root of that day's liquidations, the leaf count, totals (seized USD, repaid USD, bad-debt USD) and a status. Only the publisher address fixed at deployment can publish, only for a closed day, and it cannot overwrite a published day; a day can be published again only after it was disputed. Anyone can challenge with a proof: a leaf outside the day, leaves out of order, totals that do not add up (up to 512 leaves), or a signed transaction that contradicts a leaf. The signed-transaction challenge proves only the outer liquidation of a direct call on allowlisted markets: a call from its signer straight to Morpho's `liquidate()` with empty callback data, on a market whose loan token, collateral token and interest rate model are in the allowlist fixed at deploy (`contracts/judgeable.json`: USDG, official stock tokens, the interest rate model). A leaf is judged only if it is that outer liquidation (same caller, borrower and market); any other leaf cannot be judged. The contract has no owner, no admin, no fee, no pause, no upgrade and holds no funds.
 
-What a challenge cannot prove is written in the contract header and on `/method`: liquidations that go through routers or liquidator contracts (most of them) cannot be checked field by field on chain, amounts Morpho computes inside the call cannot be re-derived, events left out of a day cannot be proven missing, and a challenge needs the published leaves (the site serves them at `/api/day/<YYYY-MM-DD>`).
+What a challenge cannot prove is written in the contract header and on `/method`: liquidations that go through routers or liquidator contracts (most of them), markets outside the allowlist and nested liquidations cannot be checked field by field on chain, amounts Morpho computes inside the call cannot be re-derived, events left out of a day cannot be proven missing, and a challenge needs the published leaves (the site serves them at `/api/day/<YYYY-MM-DD>`).
 
 ## Verify a deployment
 
@@ -85,7 +85,7 @@ What a challenge cannot prove is written in the contract header and on `/method`
 npm run verify-deployment -- --ledger 0x<address> --tx 0x<deploy transaction>
 ```
 
-The script compares the bytecode on Robinhood Chain with the build in this repository, checks the constructor arguments and the contract's constants, and prints MATCH or the first difference.
+The script compares the bytecode on Robinhood Chain with the build in this repository, checks the constructor arguments, the allowlist and the contract's constants, and prints MATCH or the first difference.
 
 ## Add the network to your wallet
 
@@ -123,7 +123,7 @@ $DBTX is the DEBTRIX token on Robinhood Chain. Contract address: announced on ht
 | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | WalletConnect in the wallet dialog | 32 hex characters |
 | `KV_REST_API_URL` + `KV_REST_API_TOKEN`, or `KV_REDIS_URL` | Shared rate limits across instances | REST URL + token, or `redis://` / `rediss://` URL |
 
-3. Contract: deploy `DebtrixLedger(publisher, morpho)` with Morpho Blue `0x9d53d5e3bd5e8d4cbfa6db1ca238aea02e651010`, put the address and block in `src/config/contracts.ts`, then `npm run verify-deployment`.
+3. Contract: deploy `DebtrixLedger(publisher, morpho, judgeable)` with Morpho Blue `0x9d53d5e3bd5e8d4cbfa6db1ca238aea02e651010` and the list in `contracts/judgeable.json`, put the address and block in `src/config/contracts.ts`, then `npm run verify-deployment`.
 4. Keeper: `NODE_OPTIONS=--conditions=react-server npx tsx keeper/publish.mts` prints what it would publish. With `--send` it reads the publisher key from the file named in `DEBTRIX_PUBLISHER_KEY_FILE` (a path, never the key itself). Run it once a day after 00:10 UTC.
 5. After the deploy: `/` returns 200 and `/api/health` returns JSON.
 

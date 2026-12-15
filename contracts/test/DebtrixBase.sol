@@ -12,8 +12,20 @@ abstract contract DebtrixBase is Test {
     address internal publisher = makeAddr("publisher");
     DebtrixLedger internal ledger;
 
+    address constant USDG = 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168;
+    address constant NVDA = 0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC;
+    address constant IRM = 0x2BD3d5965B26B51814AC95127B2b80dD6CcC0fa1;
+
+    /// The allowlist the test fixtures' market uses (USDG loan, NVDA collateral, the adaptive interest rate model).
+    function _judgeable() internal pure returns (address[] memory a) {
+        a = new address[](3);
+        a[0] = USDG;
+        a[1] = NVDA;
+        a[2] = IRM;
+    }
+
     function _deploy() internal {
-        ledger = new DebtrixLedger(publisher, MORPHO);
+        ledger = new DebtrixLedger(publisher, MORPHO, _judgeable());
     }
 
     function _h(DebtrixLedger.Leaf memory l) internal pure returns (bytes32) {

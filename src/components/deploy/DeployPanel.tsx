@@ -3,10 +3,10 @@
 import { useMemo, useState } from "react";
 import { CHAIN, explorerAddress, explorerTx, isAddress } from "@/config/brand";
 import { explain, waitForReceipt } from "@/lib/client";
+import { constructorArgs } from "@/lib/ledger";
 import { useWallet } from "@/components/wallet/WalletProvider";
 import { useWalletModal } from "@/components/wallet/WalletButton";
 
-const enc = (a: string) => a.toLowerCase().replace(/^0x/, "").padStart(64, "0");
 
 async function sha256Hex(hex: string) {
   const bytes = new Uint8Array(hex.replace(/^0x/, "").match(/../g)!.map((b) => parseInt(b, 16)));
@@ -14,17 +14,17 @@ async function sha256Hex(hex: string) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** Sends the creation transaction of DebtrixLedger (code + publisher + Morpho Blue) from the owner's wallet. */
+/** Sends the creation transaction of DebtrixLedger (code + publisher + Morpho Blue + allowlist) from the owner's wallet. */
 export function DeployPanel({ code, morpho }: { code: string; morpho: string }) {
   const w = useWallet();
   const { open } = useWalletModal();
   const [publisher, setPublisher] = useState("");
   const [dataSha, setDataSha] = useState<string | null>(null);
   const [state, setState] = useState<{ msg: string; hash?: string; address?: string; block?: number } | null>(null);
-  const deployData = useMemo(() => (isAddress(publisher) ? `${code}${enc(publisher)}${enc(morpho)}` : null), [publisher, code, morpho]);
+  const deployData = useMemo(() => (isAddress(publisher) ? `${code}${constructorArgs(publisher, morpho)}` : null), [publisher, code, morpho]);
   async function onPublisher(v: string) {
     setPublisher(v.trim());
-    setDataSha(isAddress(v.trim()) ? await sha256Hex(`${code}${enc(v.trim())}${enc(morpho)}`) : null);
+    setDataSha(isAddress(v.trim()) ? await sha256Hex(`${code}${constructorArgs(v.trim(), morpho)}`) : null);
   }
   async function deploy() {
     if (!deployData) return setState({ msg: "Enter the publisher address first (0x + 40 hex)." });

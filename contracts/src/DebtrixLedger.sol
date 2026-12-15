@@ -16,10 +16,12 @@ import {DebtrixRlp} from "./DebtrixRlp.sol";
 ///         - wrong day: a leaf proven under the root whose own day field or timestamp lies outside that UTC day;
 ///         - order: two neighbouring leaves not in strict (block, log index) order, which also catches repeats;
 ///         - totals: all leaves of a day (up to MAX_FULL_LEAVES) rebuild the root but not the published totals;
-///         - raw transaction: the signed transaction whose hash a leaf names was signed for another chain; or it was a direct
-///           `liquidate` call from its signer to Morpho with no callback data (exactly one Liquidate event) and the leaf's
-///           market, borrower, caller or fixed input amount differs from it, or two neighbouring leaves name it. Any other
-///           shape of transaction (router, liquidator contract, multicall, callback) cannot be judged and reverts.
+///         - raw transaction (judges ONLY the outer liquidation of a direct call): the signed transaction whose hash a leaf
+///           names was signed for another chain (a fault for every leaf of it); or it is a direct `liquidate` call from its
+///           signer to Morpho, with empty callback data, on a market whose loan token, collateral token and interest rate
+///           model are all in the allowlist fixed at deploy, and the leaf is that outer liquidation (caller = signer,
+///           borrower and market = calldata) but its fixed input amount differs, or two leaves of the day both claim to be
+///           that outer liquidation. Every other leaf or transaction shape cannot be judged and reverts CannotJudge.
 ///
 ///         What it cannot check: that a log really exists in a block (no block headers older than 256 blocks are readable
 ///         on chain). That part is rebuilt from chain events by anyone, off chain; the site does it in the browser.
@@ -152,15 +154,34 @@ contract DebtrixLedger {
     error NoFault();
     error TooManyLeaves();
     error HashMismatch();
-    error NotDirectLiquidate();
+    error CannotJudge();
     error UnsupportedTx();
     error BadSignature();
     error NotNeighbour();
 
-    constructor(address publisher_, address morpho_) {
+    /// Contracts a judged market may use as loan token, collateral token and interest rate model: plain tokens without
+    /// transfer hooks and an interest rate model that makes no outside calls, so nothing can re-enter Morpho inside the
+    /// outer liquidation. Fixed at deploy; nobody can change it.
+    mapping(address => bool) public judgeable;
+    address[] private _judgeableList;
+
+    constructor(address publisher_, address morpho_, address[] memory judgeable_) {
         if (publisher_ == address(0) || morpho_ == address(0)) revert ZeroAddress();
         publisher = publisher_;
         morpho = morpho_;
+        for (uint256 i; i < judgeable_.length; ++i) {
+            address a = judgeable_[i];
+            if (a == address(0)) revert ZeroAddress();
+            if (!judgeable[a]) {
+                judgeable[a] = true;
+                _judgeableList.push(a);
+            }
+        }
+    }
+
+    /// @notice The allowlist fixed at deploy (loan tokens, collateral tokens and interest rate models of judged markets).
+    function judgeableList() external view returns (address[] memory) {
+        return _judgeableList;
     }
 
     // ---------------------------------------------------------------- publish
@@ -312,61 +333,78 @@ contract DebtrixLedger {
     }
 
     /// @notice The signed transaction a leaf names (keccak256(rawTx) == leaf.txHash) contradicts the leaf.
-    /// @dev Proven faults (the day is disputed):
-    ///      - the transaction was signed for another chain id (an honest day never names one; true for every leaf of it);
-    ///      - it is a direct call from its signer to Morpho's `liquidate` with EMPTY callback data, which emits exactly one
-    ///        Liquidate event, and either the leaf's market, borrower, caller (= signer) or fixed input amount differs from
-    ///        the calldata, or a neighbouring leaf (index +/- 1, proven under the same root) names the same transaction.
-    ///      Cannot be judged (reverts, never a fault): a wrong `rawTx` (HashMismatch); a transaction to any other address,
-    ///      or another function (routers and liquidator contracts, most liquidations: NotDirectLiquidate); a liquidate with
-    ///      callback data, which may run further liquidations inside the same transaction (NotDirectLiquidate).
-    /// @param neighbours empty, or one leaf at index - 1 or index + 1 that names the same transaction (repeated-transaction proof).
+    /// @dev Judges ONLY the outer liquidation of a direct call on an allowlisted market.
+    ///      Order of checks: inclusion (NotIncluded), hash (HashMismatch), chain id (another chain id: fault, for any leaf),
+    ///      then the transaction must be a direct call from its signer to Morpho's `liquidate` with EMPTY callback data on a
+    ///      market whose loan token, collateral token and interest rate model are all `judgeable`; otherwise CannotJudge.
+    ///      The leaf must be that outer liquidation: caller == signer, borrower == calldata borrower, marketId ==
+    ///      keccak256(calldata market params); otherwise CannotJudge (a leaf of a nested liquidation is never judged).
+    ///      Proven faults for the outer leaf: the fixed input amount (seizedAssets or repaidShares, whichever the call fixed)
+    ///      differs, or another leaf of the same day (proven, other index) names the same transaction and also matches
+    ///      the outer identity: the outer call emits exactly one such Liquidate.
+    /// @param others empty, or one other leaf of the day naming the same transaction (repeated-outer proof).
     function challengeRawTx(
         uint32 day,
         Leaf calldata leaf,
         bytes32[] calldata proof,
-        Leaf[] calldata neighbours,
-        bytes32[][] calldata neighbourProofs,
+        Leaf[] calldata others,
+        bytes32[][] calldata otherProofs,
         bytes calldata rawTx
     ) external {
         Day storage d = _published(day);
         if (!verifyLeaf(day, leaf, proof)) revert NotIncluded();
         if (keccak256(rawTx) != leaf.txHash) revert HashMismatch();
-        TxView memory t = decodeTx(rawTx);
-        if (t.hasChainId && t.chainId != block.chainid) {
-            _dispute(day, d, Reason.RawTx, leaf.txHash);
-            return;
-        }
-        bool fault = _directLiquidateDiffers(leaf, t);
-        if (!fault && neighbours.length != 0) fault = _isRepeated(day, leaf, neighbours, neighbourProofs);
-        if (!fault) revert NoFault();
+        if (!_rawTxFault(day, leaf, others, otherProofs, decodeTx(rawTx))) revert NoFault();
         _dispute(day, d, Reason.RawTx, leaf.txHash);
     }
 
-    /// Reverts NotDirectLiquidate unless `t` is a direct liquidate call to Morpho with empty callback data; then compares.
-    function _directLiquidateDiffers(Leaf calldata leaf, TxView memory t) private view returns (bool) {
-        if (t.isCreate || t.to != morpho || t.input.length < 4 || bytes4(t.input) != LIQUIDATE_SELECTOR) {
-            revert NotDirectLiquidate();
-        }
-        (MarketParams memory mp, address borrower, uint256 seizedIn, uint256 repaidSharesIn, bytes memory cb) =
-            abi.decode(DebtrixRlp.slice(t.input, 4, t.input.length - 4), (MarketParams, address, uint256, uint256, bytes));
-        if (cb.length != 0) revert NotDirectLiquidate();
-        return keccak256(abi.encode(mp)) != leaf.marketId || borrower != leaf.borrower || t.sender != leaf.caller
-            || (seizedIn != 0 && seizedIn != leaf.seizedAssets) || (repaidSharesIn != 0 && repaidSharesIn != leaf.repaidShares);
-    }
-
-    /// True when the single neighbour (index +/- 1, proven) names the same transaction as `leaf`.
-    function _isRepeated(uint32 day, Leaf calldata leaf, Leaf[] calldata neighbours, bytes32[][] calldata neighbourProofs)
+    function _rawTxFault(uint32 day, Leaf calldata leaf, Leaf[] calldata others, bytes32[][] calldata otherProofs, TxView memory t)
         private
         view
         returns (bool)
     {
-        if (neighbours.length != 1 || neighbourProofs.length != 1) revert NotNeighbour();
-        Leaf calldata n = neighbours[0];
-        bool adjacent = uint256(n.index) + 1 == leaf.index || uint256(leaf.index) + 1 == n.index;
-        if (!adjacent) revert NotNeighbour();
-        if (!verifyLeaf(day, n, neighbourProofs[0])) revert NotIncluded();
-        return n.txHash == leaf.txHash;
+        if (t.hasChainId && t.chainId != block.chainid) return true;
+        Outer memory o = _outer(t);
+        if (!_isOuter(leaf, o)) revert CannotJudge();
+        if ((o.seizedIn != 0 && o.seizedIn != leaf.seizedAssets) || (o.repaidSharesIn != 0 && o.repaidSharesIn != leaf.repaidShares)) {
+            return true;
+        }
+        return others.length != 0 && _repeatedOuter(day, leaf, o, others, otherProofs);
+    }
+
+    struct Outer {
+        address signer;
+        address borrower;
+        bytes32 marketId;
+        uint256 seizedIn;
+        uint256 repaidSharesIn;
+    }
+
+    /// Reverts CannotJudge unless `t` is a direct liquidate call to Morpho, with empty callback data, on an allowlisted market.
+    function _outer(TxView memory t) private view returns (Outer memory o) {
+        if (t.isCreate || t.to != morpho || t.input.length < 4 || bytes4(t.input) != LIQUIDATE_SELECTOR) revert CannotJudge();
+        (MarketParams memory mp, address borrower, uint256 seizedIn, uint256 repaidSharesIn, bytes memory cb) =
+            abi.decode(DebtrixRlp.slice(t.input, 4, t.input.length - 4), (MarketParams, address, uint256, uint256, bytes));
+        if (cb.length != 0) revert CannotJudge();
+        if (!judgeable[mp.loanToken] || !judgeable[mp.collateralToken] || !judgeable[mp.irm]) revert CannotJudge();
+        o = Outer(t.sender, borrower, keccak256(abi.encode(mp)), seizedIn, repaidSharesIn);
+    }
+
+    function _isOuter(Leaf calldata l, Outer memory o) private pure returns (bool) {
+        return l.caller == o.signer && l.borrower == o.borrower && l.marketId == o.marketId;
+    }
+
+    /// True when the other leaf (proven, different index) names the same transaction and also matches the outer identity.
+    function _repeatedOuter(uint32 day, Leaf calldata leaf, Outer memory o, Leaf[] calldata others, bytes32[][] calldata otherProofs)
+        private
+        view
+        returns (bool)
+    {
+        if (others.length != 1 || otherProofs.length != 1) revert NotNeighbour();
+        Leaf calldata n = others[0];
+        if (n.index == leaf.index) revert NotNeighbour();
+        if (!verifyLeaf(day, n, otherProofs[0])) revert NotIncluded();
+        return n.txHash == leaf.txHash && _isOuter(n, o);
     }
 
     // ------------------------------------------------------- raw transactions

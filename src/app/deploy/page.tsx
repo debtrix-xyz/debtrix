@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { CONTRACTS, ledgerLive } from "@/config/contracts";
 import { DeployPanel } from "@/components/deploy/DeployPanel";
 import { artifactFacts } from "@/lib/server/evidence";
+import { JUDGEABLE } from "@/lib/ledger";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Deploy (owner, local only)", robots: { index: false, follow: false } };
@@ -24,7 +25,7 @@ export default async function DeployPage() {
           {a.codeSha}
         </span>{" "}
         (scripts/contracts-artifacts.mjs prints the same; scripts/verify-deployment.mjs compares the creation transaction with it).
-        Constructor: (publisher, Morpho Blue {a.morpho}).
+        Constructor: (publisher, Morpho Blue {a.morpho}, the {JUDGEABLE.length}-entry allowlist in contracts/judgeable.json).
       </p>
       {ledgerLive() ? <p className="cx-alert">Already configured: {CONTRACTS.ledger}. Deploying again makes a second, separate contract.</p> : null}
       <DeployPanel code={a.code} morpho={a.morpho} />

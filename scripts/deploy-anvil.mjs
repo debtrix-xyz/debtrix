@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { createPublicClient, createWalletClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
+import { constructorArgs } from "./ctor-args.mjs";
 
 const url = process.argv[2] ?? "http://127.0.0.1:7341";
 if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(url)) throw new Error("local RPC only");
@@ -18,8 +19,7 @@ const pub = createPublicClient({ chain, transport: http(url) });
 const wallet = createWalletClient({ chain, transport: http(url), account: deployer });
 const art = JSON.parse(readFileSync(new URL("../src/lib/contracts/bytecode.json", import.meta.url)));
 if ((await pub.getChainId()) !== 4663) throw new Error("anvil must run with --chain-id 4663");
-const enc = (a) => a.toLowerCase().replace(/^0x/, "").padStart(64, "0");
-const data = `${art.DebtrixLedger}${enc(publisher.address)}${enc(art.morpho)}`;
+const data = `${art.DebtrixLedger}${constructorArgs(publisher.address, art.morpho)}`;
 const hash = await wallet.sendTransaction({ data });
 const r = await pub.waitForTransactionReceipt({ hash });
 if (r.status !== "success") throw new Error("deploy failed");

@@ -7,6 +7,7 @@
 // contract holds no ETH; 6. when src/config/contracts.ts DEPLOYED is filled, it names the same address, block, tx, publisher.
 // RPC: VERIFY_RPC_URL if set (any URL), otherwise the official Robinhood Chain RPC resolved over DNS-over-HTTPS.
 // Exit code 0 only when every check passes.
+import { constructorArgs, JUDGEABLE } from "./ctor-args.mjs";
 import { readFileSync } from "node:fs";
 import { decodeFunctionResult, encodeFunctionData, getAddress } from "viem";
 import { rpc as rhRpc } from "./rhrpc.mjs";
@@ -53,8 +54,10 @@ const input = (tx?.input ?? "").toLowerCase();
 const code = art.DebtrixLedger.toLowerCase();
 const argsHex = input.startsWith(code) ? input.slice(code.length) : "";
 check("creation input starts with this repository's DebtrixLedger creation code", input.startsWith(code), `${(code.length - 2) / 2} bytes expected`);
-const publisher = argsHex.length === 128 ? `0x${argsHex.slice(24, 64)}` : "";
-check("constructor arguments are (publisher, Morpho Blue)", argsHex.length === 128 && `0x${argsHex.slice(88)}` === MORPHO, publisher);
+const publisher = argsHex.length >= 256 ? `0x${argsHex.slice(24, 64)}` : "";
+const listOnChain = (await read("judgeableList")).map((a) => a.toLowerCase());
+check("constructor arguments are (publisher, Morpho Blue, allowlist) in canonical encoding", publisher !== "" && argsHex === constructorArgs(publisher, MORPHO, listOnChain), publisher);
+check("allowlist on chain equals contracts/judgeable.json", JSON.stringify(listOnChain) === JSON.stringify(JUDGEABLE), `${listOnChain.length} entries`);
 check("immutables: publisher and Morpho", String(await read("publisher")).toLowerCase() === publisher && String(await read("morpho")).toLowerCase() === MORPHO);
 check("DAY 86400, MAX_FULL_LEAVES 512, MAX_DEPTH 20, selector 0xd8eabcb8",
   Number(await read("DAY")) === 86400 && Number(await read("MAX_FULL_LEAVES")) === 512 && Number(await read("MAX_DEPTH")) === 20 && String(await read("LIQUIDATE_SELECTOR")) === "0xd8eabcb8");

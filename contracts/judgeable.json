@@ -1,0 +1,95 @@
+{
+ "note": "Constructor allowlist of DebtrixLedger: loan tokens, collateral tokens and interest rate models of markets whose outer liquidation can be judged. Fixed at deploy.",
+ "list": [
+  {
+   "address": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+   "role": "loan token",
+   "label": "USDG"
+  },
+  {
+   "address": "0x92fd66527192e3e61d4ddd13322aa222de86f9b5",
+   "role": "official stock token (code hash + factory)",
+   "label": "SGOV"
+  },
+  {
+   "address": "0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec",
+   "role": "official stock token (code hash + factory)",
+   "label": "NVDA"
+  },
+  {
+   "address": "0x4a0e65a3eccec6dbe60ae065f2e7bb85fae35eea",
+   "role": "official stock token (code hash + factory)",
+   "label": "SPCX"
+  },
+  {
+   "address": "0x322f0929c4625ed5bad873c95208d54e1c003b2d",
+   "role": "official stock token (code hash + factory)",
+   "label": "TSLA"
+  },
+  {
+   "address": "0x6330d8c3178a418788df01a47479c0ce7ccf450b",
+   "role": "official stock token (code hash + factory)",
+   "label": "COIN"
+  },
+  {
+   "address": "0x2e0847e8910a9732eb3fb1bb4b70a580adad4fe3",
+   "role": "official stock token (code hash + factory)",
+   "label": "GOOGL"
+  },
+  {
+   "address": "0xec262a75e413fafd0df80480274532c79d42da09",
+   "role": "official stock token (code hash + factory)",
+   "label": "MSTR"
+  },
+  {
+   "address": "0x05b37fb53a299a1b874a619e1c4c404d52c36f4c",
+   "role": "official stock token (code hash + factory)",
+   "label": "RDDT"
+  },
+  {
+   "address": "0xaf3d76f1834a1d425780943c99ea8a608f8a93f9",
+   "role": "official stock token (code hash + factory)",
+   "label": "AAPL"
+  },
+  {
+   "address": "0xc72b96e0e48ecd4dc75e1e45396e26300bc39681",
+   "role": "official stock token (code hash + factory)",
+   "label": "INTC"
+  },
+  {
+   "address": "0xdf0992e440dd0be65bd8439b609d6d4366bf1cb5",
+   "role": "official stock token (code hash + factory)",
+   "label": "CRCL"
+  },
+  {
+   "address": "0xd5f3879160bc7c32ebb4dc785f8a4f505888de68",
+   "role": "official stock token (code hash + factory)",
+   "label": "QQQ"
+  },
+  {
+   "address": "0xb90a19ff0af67f7779aff50a882a9cff42446400",
+   "role": "official stock token (code hash + factory)",
+   "label": "SNDK"
+  },
+  {
+   "address": "0x117cc2133c37b721f49de2a7a74833232b3b4c0c",
+   "role": "official stock token (code hash + factory)",
+   "label": "SPY"
+  },
+  {
+   "address": "0x558378e000d634a36593e338ebacdd6207640efe",
+   "role": "official stock token (code hash + factory)",
+   "label": "IONQ"
+  },
+  {
+   "address": "0xe93237c50d904957cf27e7b1133b510c669c2e74",
+   "role": "official stock token (code hash + factory)",
+   "label": "MSFT"
+  },
+  {
+   "address": "0x2bd3d5965b26b51814ac95127b2b80dd6ccc0fa1",
+   "role": "interest rate model used by every market with a liquidation",
+   "label": "IRM"
+  }
+ ]
+}

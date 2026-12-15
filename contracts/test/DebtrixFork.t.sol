@@ -58,14 +58,21 @@ contract DebtrixForkTest is DebtrixBase {
         vm.prank(publisher);
         ledger.publishDay(l.day, _h(l), _totals(ls));
         console2.log("publishDay gas (1 leaf, cold)", g - gasleft());
-        vm.expectRevert(DebtrixLedger.NoFault.selector);
+        // Its collateral is not an official stock token, so the market is outside the allowlist.
+        vm.expectRevert(DebtrixLedger.CannotJudge.selector);
         ledger.challengeRawTx(l.day, l, new bytes32[](0), new DebtrixLedger.Leaf[](0), new bytes32[][](0), Fixtures.REAL_RAW);
     }
 
-    function test_fork_wrongCallerOnRealTxCaught() public {
+    function test_fork_wrongAmountOnRealTxCaughtWhenAllowlisted() public {
         if (!on) return;
+        (address loan, address coll,, address irm,) = IMorphoReads(MORPHO).idToMarketParams(Fixtures.REAL_MARKET);
+        address[] memory a = new address[](3);
+        a[0] = loan;
+        a[1] = coll;
+        a[2] = irm;
+        ledger = new DebtrixLedger(publisher, MORPHO, a);
         DebtrixLedger.Leaf memory l = _realLeaf();
-        l.caller = address(0xCAFE);
+        l.repaidShares += 1;
         DebtrixLedger.Leaf[] memory ls = new DebtrixLedger.Leaf[](1);
         ls[0] = l;
         vm.prank(publisher);
