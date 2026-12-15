@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAX_CALL_DATA, MAX_FOREIGN_GAS, checkBatch, isPlainRead, readTargets, runRelay } from "./relay";
-// The relay knows Morpho and DebtrixLedger once deployed; tests pass their own known target too (a ledger stand-in).
+// The relay knows Morpho and the deployed DebtrixLedger; tests pass their own known target too (a ledger stand-in).
 const RECORDER = { address: "0x5fbdb2315678afecb367f032d93f642f64180aa3" };
 const USDG = RECORDER;
 const KNOWN = new Set([...readTargets(), RECORDER.address]);
@@ -118,10 +118,11 @@ test("a dead upstream is a 502", async () => {
   assert.equal(out.status, 502);
 });
 
-test("Morpho is a known target (the ledger once deployed); feeds and oracles answer only plain reads", () => {
+test("Morpho and the deployed DebtrixLedger are the known targets; feeds and oracles answer only plain reads", () => {
   const t = readTargets();
   assert.ok(t.has("0x9d53d5e3bd5e8d4cbfa6db1ca238aea02e651010"));
-  assert.equal(t.size, 1);
+  assert.ok(t.has("0xcc170685f6cff6ae0b22e2ac381d7285b230865e"));
+  assert.equal(t.size, 2);
   // getRoundData(uint80) for the in-browser price search
   assert.ok("units" in checkBatch([call(STRANGER, "0x9a6fc8f5" + "00".repeat(32))]));
   // latestRoundData() and price() of any feed or oracle: plain reads with the foreign gas cap

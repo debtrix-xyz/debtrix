@@ -10,7 +10,7 @@ This repository is the working code behind https://debtrix.xyz.
 
 - **What runs today.** The tape (`/tape`), market pages, day pages, the aggregate "close to liquidation" view (`/near`, counts and totals only, never an address), and a one-click "Rebuild the last liquidation" that has your browser read the newest Liquidate event, the market, the token decimals and the Chainlink round itself, then compare with the server's figure. No wallet is needed for any of it.
 - **Where the data comes from.** Robinhood Chain's official RPC: Morpho Blue `Liquidate`, `CreateMarket` and `Borrow` events, `market()`, `position()`, each market's oracle, and Chainlink price feeds. A backfill from 2026-07-10 ships in `src/data/`; the server extends it from the chain while it runs.
-- **The contract is not deployed yet.** `DebtrixLedger` is written and tested (unit, fuzz, invariant and fork tests). Until the address is in `src/config/contracts.ts`, the site says so and the challenge buttons stay off.
+- **The contract is deployed, no day is published yet.** `DebtrixLedger` is live on Robinhood Chain at `0xcc170685f6cff6ae0b22e2ac381d7285b230865e` (block 138,874,102, 4,172,704 gas); its source is in `contracts/` and verified on Blockscout. The publisher has not sent a daily root yet; until it does, the day pages say "not published" and there is nothing to challenge.
 - **Planned, not built.** Notifications for large liquidations or new bad debt, a history API for builders, and more lending protocols. They are listed on `/roadmap` as planned.
 - **What nothing here claims.** A consistent day, a matching rebuild or a quiet board is not a safety guarantee for any market or position, and nothing here is advice. $DBTX has no promised value.
 
@@ -57,7 +57,8 @@ The fork tests read the real chain when `DEBTRIX_FORK_URL` points at a Robinhood
 - `forge test`: 61 passed: `DebtrixLedger.t.sol` 53 (incl. fuzz), `DebtrixInvariant.t.sol` 4 invariants, `DebtrixFork.t.sol` 4 (skipped without a fork URL; 4 of 4 passed against the chain the same day).
 - `npm run build`: every route built.
 - A browser run (Chrome, injected test wallet) against a local fork: 52 checks, including no sideways overflow from 360 to 1440 px before and after connecting, the wallet dialog, adding the network, a deliberately wrong day published on the fork, the dry run saying "would dispute", the challenge sent from the wallet, and the day read back as disputed.
-- Not run: anything on mainnet. The contract is not deployed, so no root has been published on Robinhood Chain yet.
+- 2026-12-16: `npm run verify-deployment` against the deployed contract: every check passed (creation code, constructor arguments, publisher, Morpho Blue, the 18-entry allowlist, constants, no ETH held).
+- Not run: publishing on mainnet. No daily root has been sent to the deployed contract yet.
 
 ## Look at the site
 
@@ -67,13 +68,13 @@ npm run build
 npm start
 ```
 
-Open http://localhost:7340. The tape, day pages and browser rebuild work with no configuration. Without `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` the wallet dialog shows WalletConnect as "Not configured"; without the contract address the ledger parts say the contract is not deployed yet.
+Open http://localhost:7340. The tape, day pages and browser rebuild work with no configuration. Without `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` the wallet dialog shows WalletConnect as "Not configured"; the ledger parts read the deployed contract from `src/config/contracts.ts`.
 
 ## Contracts
 
 | Contract | Address | Explorer |
 |---|---|---|
-| `DebtrixLedger` | not deployed yet | — |
+| `DebtrixLedger` | `0xcc170685f6cff6ae0b22e2ac381d7285b230865e` | [Blockscout](https://robinhoodchain.blockscout.com/address/0xcc170685f6cff6ae0b22e2ac381d7285b230865e) |
 
 `DebtrixLedger` stores one record per UTC day: the Merkle root of that day's liquidations, the leaf count, totals (seized USD, repaid USD, bad-debt USD) and a status. Only the publisher address fixed at deployment can publish, only for a closed day, and it cannot overwrite a published day; a day can be published again only after it was disputed. Anyone can challenge with a proof: a leaf outside the day, leaves out of order, totals that do not add up (up to 512 leaves), or a signed transaction that contradicts a leaf. The signed-transaction challenge judges only transactions in scope: a call from the signer straight to Morpho's `liquidate()` with empty callback data, on a market whose loan token, collateral token and interest rate model are in the allowlist fixed at deploy (`contracts/judgeable.json`: USDG, official stock tokens, the interest rate model). In scope the call emits exactly one Liquidate event, so a leaf naming it with another caller, borrower or market, a different fixed input amount, or a second leaf naming it, is a fault. This rests on three assumptions: Morpho Blue reads the oracle through a view call (STATICCALL), the allowlisted tokens have no transfer hooks, and the rate model makes no outside calls. Stock tokens can be upgraded by their issuer; if one gains a hook, a new ledger with a new list has to be deployed. The contract has no owner, no admin, no fee, no pause, no upgrade and holds no funds.
 
