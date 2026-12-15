@@ -19,7 +19,7 @@ export const metadata = pageMeta({
 
 /** Gas measured by the forge test suite (in-test, excludes the 21,000 base and calldata). Not on-chain figures. */
 const TEST_GAS = [
-  ["Deploy (creation, in-test, 18-entry allowlist)", "3,206,704"],
+  ["Deploy (creation, in-test, 18-entry allowlist)", "3,202,696"],
   ["publishDay, one leaf, first write", "90,410"],
   ["publishDay, empty day", "68,294"],
   ["challengeRawTx on a real liquidation (fault found)", "331,881"],

@@ -96,9 +96,8 @@ export function DayCheck(p: Props) {
           const raw = rawFromRpc(t);
           const nb: Leaf[] = [];
           const np: Hex[][] = [];
-          // Another leaf claiming the same outer liquidation (same transaction, caller, borrower and market) proves a repeat.
-          const lc = (x: string) => x.toLowerCase();
-          const j = leaves.findIndex((o, k) => k !== l.index && o.txHash === l.txHash && lc(o.caller) === lc(l.caller) && lc(o.borrower) === lc(l.borrower) && o.marketId === l.marketId);
+          // In scope the transaction emits one Liquidate only, so any second leaf naming it proves a fault.
+          const j = leaves.findIndex((o, k) => k !== l.index && o.txHash === l.txHash);
           if (j >= 0) {
             nb.push(leaves[j]);
             np.push(proofFor(hashes, j));

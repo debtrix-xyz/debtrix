@@ -98,11 +98,11 @@ export default function MethodPage() {
           </li>
           <li>
             <strong>Signed transaction</strong>: the challenger supplies the raw signed transaction whose hash a leaf names. The day is disputed when that transaction was
-            signed for another chain id (an honest day never names one). Otherwise the challenge proves only the outer liquidation of a direct call on allowlisted
-            markets: a call from its signer straight to Morpho&apos;s liquidate() with empty callback data, on a market whose loan token, collateral token and interest
-            rate model are all in the list fixed at deploy ({JUDGEABLE.length} contracts: USDG, the official stock tokens and the interest rate model). The leaf is judged
-            only if it is that outer liquidation (caller = signer, same borrower, same market as the calldata). Then the day is disputed when its fixed input amount
-            (seized assets or repaid shares) differs from the calldata, or when another leaf of the day names the same transaction with the same outer identity.
+            signed for another chain id (an honest day never names one). Otherwise the transaction must be in scope: a call from its signer straight to Morpho&apos;s
+            liquidate() with empty callback data, on a market whose loan token, collateral token and interest rate model are all in the list fixed at deploy (
+            {JUDGEABLE.length} contracts: USDG, the official stock tokens and the interest rate model). In scope nothing can run another liquidation inside the call, so
+            it emits exactly one Liquidate event, and the day is disputed when a leaf naming it has another caller, borrower or market than the calldata, a different
+            fixed input amount (seized assets or repaid shares), or when two leaves of the day name it.
           </li>
         </ul>
         <p>The contract refuses to judge (the call reverts, the day stays published):</p>
@@ -112,18 +112,16 @@ export default function MethodPage() {
             a transaction to any address other than Morpho, or to another function: routers, liquidator contracts and multicalls, which is most real liquidations (about
             99% of the history);
           </li>
-          <li>a liquidate() with callback data, or on a market outside the list: a callback, a token with transfer hooks or an interest rate model can run more liquidations inside the same transaction;</li>
-          <li>
-            any leaf that is not the outer liquidation (another caller, borrower or market): it may be an honest nested liquidation, so it is never a fault, even when it
-            looks wrong;
-          </li>
+          <li>a liquidate() with callback data, or on a market outside the list: a callback, a token with transfer hooks or another rate model can run more liquidations inside the same transaction, so one transaction can honestly hold several leaves;</li>
           <li>amounts Morpho computes inside the call (the side not fixed by the caller, bad debt) and the USD fields: the chain keeps no state to check them against;</li>
           <li>a Liquidate event left out of the day: the totals check compares the leaves with the published totals, not with the chain;</li>
           <li>a day whose leaves are not available: a challenge needs the leaves the publisher used. If they are withheld, the day page shows the root as mismatched, but nothing can be disputed on chain.</li>
         </ul>
         <p>
-          The list assumes those tokens have no transfer hooks and the interest rate model makes no outside calls. Earlier versions judged more shapes of transaction;
-          each widening could dispute an honest day or let a fake leaf hide behind a second one, so the scope was narrowed to what the chain can prove.
+          Assumptions behind &quot;exactly one Liquidate&quot;: in Morpho Blue&apos;s source the oracle&apos;s price() is a view function, so it is reached through a
+          STATICCALL and cannot change state or liquidate; the allowlisted tokens have no transfer hooks; the allowlisted rate model makes no outside calls. The stock
+          tokens can be upgraded by their issuer: if one ever gains a transfer hook, the the list is no longer safe to rely on and a new ledgerquot;exactly onethe list is no longer safe to rely on and a new ledgerquot; argument no longer holds and a new ledger with a new list must be deployed
+          (nobody can edit the list of a deployed ledger).
         </p>
       </Block>
       <Block title="7. Limits">

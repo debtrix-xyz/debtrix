@@ -360,15 +360,38 @@ contract DebtrixLedgerTest is DebtrixBase {
         }
     }
 
-    function test_rawTx_leafNotMatchingOuterIdentityCannotBeJudged() public {
-        // caller, borrower or market different from the outer call: maybe a nested liquidation, so never a fault.
+    function test_rawTx_honestOuterLeafNoFault() public {
+        DebtrixLedger.Leaf memory l = _txLeaf(Fixtures.TX_1559);
+        bytes32[] memory p = _oneLeafDay(l);
+        vm.expectRevert(DebtrixLedger.NoFault.selector);
+        ledger.challengeRawTx(50, l, p, _none(), _noProofs(), Fixtures.TX_1559);
+    }
+
+    function test_rawTx_inScopeLeafWithOtherIdentityDisputed() public {
+        // In scope the transaction emits one Liquidate only: another caller, borrower or market is an invented leaf.
         for (uint256 k; k < 3; ++k) {
             _deploy();
             DebtrixLedger.Leaf memory l = _txLeaf(Fixtures.TX_1559);
             if (k == 0) l.caller = address(0xBAD);
             if (k == 1) l.borrower = address(0xBAD);
             if (k == 2) l.marketId = bytes32(uint256(1));
-            l.repaidShares += 7; // even with a wrong amount
+            bytes32[] memory p = _oneLeafDay(l);
+            ledger.challengeRawTx(50, l, p, _none(), _noProofs(), Fixtures.TX_1559);
+            assertEq(_status(), uint8(DebtrixLedger.Status.Disputed));
+        }
+    }
+
+    function test_rawTx_outOfScopeMismatchCannotBeJudged() public {
+        // Same mismatching leaves, but the market's collateral is not allowlisted: no verdict.
+        address[] memory a = new address[](2);
+        a[0] = USDG;
+        a[1] = IRM;
+        for (uint256 k; k < 3; ++k) {
+            ledger = new DebtrixLedger(publisher, MORPHO, a);
+            DebtrixLedger.Leaf memory l = _txLeaf(Fixtures.TX_1559);
+            if (k == 0) l.caller = address(0xBAD);
+            if (k == 1) l.borrower = address(0xBAD);
+            if (k == 2) l.marketId = bytes32(uint256(1));
             bytes32[] memory p = _oneLeafDay(l);
             vm.expectRevert(DebtrixLedger.CannotJudge.selector);
             ledger.challengeRawTx(50, l, p, _none(), _noProofs(), Fixtures.TX_1559);
@@ -490,7 +513,7 @@ contract DebtrixLedgerTest is DebtrixBase {
     }
 
     function test_rawTx_repeatedOuterLeavesDisputed() public {
-        // The outer call emits exactly one Liquidate with its identity: two such leaves is a fault, even with right fields.
+        // In scope the call emits exactly one Liquidate: two leaves naming it is a fault, even with right fields.
         (DebtrixLedger.Leaf[] memory ls, bytes32[] memory hs) = _twoLeavesOneTx(Fixtures.TX_1559);
         vm.expectRevert(DebtrixLedger.NoFault.selector);
         ledger.challengeRawTx(50, ls[1], _proof(hs, 1), _none(), _noProofs(), Fixtures.TX_1559);
@@ -520,8 +543,13 @@ contract DebtrixLedgerTest is DebtrixBase {
     }
 
     function test_rawTx_hookReentryInnerLeafNotDisputable() public {
-        // A token hook re-entered Morpho.liquidate inside the outer call: the honest inner leaf has the hook contract as
-        // caller and another borrower. It is never judged, and it does not count as a repeat of the outer leaf.
+        // A collateral token with a transfer hook re-entered Morpho.liquidate inside the outer call: the honest inner leaf has
+        // the hook contract as caller and another borrower. A hook token is never allowlisted, so the transaction is out of
+        // scope and neither leaf can be judged.
+        address[] memory a = new address[](2);
+        a[0] = USDG;
+        a[1] = IRM; // the collateral (the hook token) is not judgeable
+        ledger = new DebtrixLedger(publisher, MORPHO, a);
         DebtrixLedger.Leaf[] memory ls = new DebtrixLedger.Leaf[](2);
         ls[0] = _txLeaf(Fixtures.TX_1559);
         ls[1] = _txLeaf(Fixtures.TX_1559);
@@ -534,11 +562,8 @@ contract DebtrixLedgerTest is DebtrixBase {
         _publish(50, ls);
         vm.expectRevert(DebtrixLedger.CannotJudge.selector);
         ledger.challengeRawTx(50, ls[1], _proof(hs, 1), _none(), _noProofs(), Fixtures.TX_1559);
-        (DebtrixLedger.Leaf[] memory nb, bytes32[][] memory np) = _one(ls[0], _proof(hs, 0));
+        (DebtrixLedger.Leaf[] memory nb, bytes32[][] memory np) = _one(ls[1], _proof(hs, 1));
         vm.expectRevert(DebtrixLedger.CannotJudge.selector);
-        ledger.challengeRawTx(50, ls[1], _proof(hs, 1), nb, np, Fixtures.TX_1559);
-        (nb, np) = _one(ls[1], _proof(hs, 1));
-        vm.expectRevert(DebtrixLedger.NoFault.selector);
         ledger.challengeRawTx(50, ls[0], _proof(hs, 0), nb, np, Fixtures.TX_1559);
         assertEq(_status(), uint8(DebtrixLedger.Status.Published));
     }

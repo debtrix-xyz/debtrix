@@ -18,7 +18,7 @@ export const ERROR_WORDS: Record<string, string> = {
   NoFault: "The evidence checks out: the day is consistent with it, so nothing is disputed.",
   TooManyLeaves: "More than 512 leaves: a totals challenge cannot rebuild this day in one transaction.",
   HashMismatch: "The raw transaction does not hash to the leaf's transaction hash.",
-  CannotJudge: "The contract cannot judge this leaf: it judges only the outer liquidation of a direct, callback-free liquidate call to Morpho on an allowlisted market.",
+  CannotJudge: "The contract cannot judge this transaction: it judges only a direct, callback-free liquidate call to Morpho on a market whose tokens and rate model are allowlisted.",
   NotNeighbour: "The extra leaf must be another leaf of the same day.",
   UnsupportedTx: "Unsupported transaction envelope.",
   BadSignature: "The transaction signature is not valid.",
