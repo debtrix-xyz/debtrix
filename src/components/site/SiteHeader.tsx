@@ -67,7 +67,7 @@ export function SiteHeader() {
                 {n.label}
               </Link>
             ))}
-            <Link href="/token" className="cx-pill justify-start">
+            <Link href="/token" className="cx-pill h-auto min-w-0 justify-start py-2 [overflow-wrap:anywhere]">
               {BRAND.symbol} CA: {TOKEN.isLive ? BRAND.ca : "TBA"}
             </Link>
           </div>

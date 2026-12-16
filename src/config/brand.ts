@@ -2,8 +2,8 @@
 // To publish the real token contract address, replace the value of CA below. The header pill, the footer, the token page
 // and every explorer link derive from it. Anything that is not a 0x + 40 hex address is treated as "not launched yet".
 
-/** Contract address of $DBTX on Robinhood Chain. "TBA" until the token exists: anything that is not 0x + 40 hex reads as not launched. */
-const CA: string = "TBA";
+/** Contract address of $DEBTRIX on Robinhood Chain (launched on Pons, set 16 Dec 2026). Anything that is not 0x + 40 hex reads as not launched. */
+const CA: string = "0xba1cc97283fef70208be03ac6133a012b34dd32d";
 
 /**
  * True once the domain serves this site. While false, pages carry noindex and a production *.vercel.app host is served as is
@@ -18,8 +18,8 @@ const NAME = "DEBTRIX";
 /** Short name for the nav and tight spaces. */
 const SHORT = "DEBTRIX";
 const SLUG = "debtrix";
-/** Shown upper case everywhere. The only place the ticker is written. */
-const TICKER = "DBTX";
+/** Shown upper case everywhere. The only place the ticker is written; matches the on-chain symbol "DEBTRIX" (16 Dec 2026). */
+const TICKER = "DEBTRIX";
 const DOMAIN = "debtrix.xyz";
 /** X account of the project (owner, 16 Dec 2026). Empty would hide X links, twitter:site and sameAs. */
 const X_HANDLE: string = "debtrix_xyz";
@@ -124,8 +124,8 @@ export function chartUrl(address: string): string | null {
 }
 
 /**
- * Where $DBTX launches: TBA in public copy (statements say "launchpad TBA"). Internal note: Pons on Robinhood Chain is the
- * likely launchpad, as for the owner's other launches. Before the CA is real, the buy button opens the launchpad home and says "At launch".
+ * Where $DEBTRIX launched: Pons on Robinhood Chain (CA set 16 Dec 2026). The buy link opens the token's Pons page; without a
+ * valid CA it would open the launchpad home and say "At launch".
  * DEBTRIX never needs the token: the tape is free and a challenge costs only gas.
  */
 export const LAUNCHPAD = {

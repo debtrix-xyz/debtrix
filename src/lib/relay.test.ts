@@ -118,11 +118,12 @@ test("a dead upstream is a 502", async () => {
   assert.equal(out.status, 502);
 });
 
-test("Morpho and the deployed DebtrixLedger are the known targets; feeds and oracles answer only plain reads", () => {
+test("Morpho, the live $DEBTRIX token and the deployed DebtrixLedger are the known targets; feeds and oracles answer only plain reads", () => {
   const t = readTargets();
   assert.ok(t.has("0x9d53d5e3bd5e8d4cbfa6db1ca238aea02e651010"));
+  assert.ok(t.has("0xba1cc97283fef70208be03ac6133a012b34dd32d"));
   assert.ok(t.has("0xcc170685f6cff6ae0b22e2ac381d7285b230865e"));
-  assert.equal(t.size, 2);
+  assert.equal(t.size, 3);
   // getRoundData(uint80) for the in-browser price search
   assert.ok("units" in checkBatch([call(STRANGER, "0x9a6fc8f5" + "00".repeat(32))]));
   // latestRoundData() and price() of any feed or oracle: plain reads with the foreign gas cap

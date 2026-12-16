@@ -6,7 +6,7 @@ import { pageMeta } from "@/lib/seo";
 export const metadata = pageMeta({
   path: "/token",
   title: `${BRAND.symbol}, the ${BRAND.name} token`,
-  description: `${BRAND.symbol}, the ${BRAND.name} token: its address once launched, and token features labelled Concept. The tape is free and needs no token.`,
+  description: `${BRAND.symbol}, the ${BRAND.name} token: its contract address on ${CHAIN.name}, and token features labelled Concept. The tape is free and needs no token.`,
 });
 
 const Concept = () => <span className="cx-chip warn">Concept</span>;

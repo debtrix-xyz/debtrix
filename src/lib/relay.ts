@@ -5,7 +5,7 @@ import { CONTRACTS } from "@/config/contracts";
 /*
  * Rules for the JSON-RPC relay, kept apart from the route so they can be tested. Every request is priced in units; each network
  * has a budget and the whole site has a ceiling. Only the request shapes the site itself issues pass:
- *   - eth_call to Morpho Blue, DebtrixLedger and $DBTX once they exist, or to ANY address when the call is one of a few plain
+ *   - eth_call to Morpho Blue, DebtrixLedger and $DEBTRIX once they exist, or to ANY address when the call is one of a few plain
  *     read selectors (symbol(), latestRoundData(), getRoundData(), ...) with a small gas cap;
  *   - eth_estimateGas for DebtrixLedger (challenges) or a plain ETH transfer;
  *   - eth_getLogs ONLY for Morpho's Liquidate topic, over at most LOG_RANGE blocks (the in-browser rebuild of a day or of the

@@ -12,7 +12,7 @@ This repository is the working code behind https://debtrix.xyz.
 - **Where the data comes from.** Robinhood Chain's official RPC: Morpho Blue `Liquidate`, `CreateMarket` and `Borrow` events, `market()`, `position()`, each market's oracle, and Chainlink price feeds. A backfill from 2026-07-10 ships in `src/data/`; the server extends it from the chain while it runs.
 - **The contract is deployed, no day is published yet.** `DebtrixLedger` is live on Robinhood Chain at `0xcc170685f6cff6ae0b22e2ac381d7285b230865e` (block 138,874,102, 4,172,704 gas); its source is in `contracts/` and verified on Blockscout. The publisher has not sent a daily root yet; until it does, the day pages say "not published" and there is nothing to challenge.
 - **Planned, not built.** Notifications for large liquidations or new bad debt, a history API for builders, and more lending protocols. They are listed on `/roadmap` as planned.
-- **What nothing here claims.** A consistent day, a matching rebuild or a quiet board is not a safety guarantee for any market or position, and nothing here is advice. $DBTX has no promised value.
+- **What nothing here claims.** A consistent day, a matching rebuild or a quiet board is not a safety guarantee for any market or position, and nothing here is advice. $DEBTRIX has no promised value.
 
 ## Layout
 
@@ -110,7 +110,7 @@ The site offers to add it when you connect.
 
 ## Token
 
-$DBTX is the DEBTRIX token on Robinhood Chain. Contract address: announced on https://debtrix.xyz at launch. It has no promised value. Token features (notifications, a history API) are Concept until they ship; reading the tape stays free.
+$DEBTRIX is the DEBTRIX token on Robinhood Chain, launched on Pons. Contract address: `0xba1cc97283fef70208be03ac6133a012b34dd32d` (the only one; also shown on https://debtrix.xyz/token). It has no promised value. Token features (notifications, a history API) are Concept until they ship; reading the tape stays free.
 
 ## Deploy your own
 
