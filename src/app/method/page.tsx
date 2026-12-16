@@ -77,7 +77,7 @@ export default function MethodPage() {
         </p>
         <p>
           The day page rebuilds the same leaves in your browser from the chain and compares the root with the server and the ledger. The publisher runs the same code
-          (keeper/publish.mjs) as this site.
+          (keeper/publish.mts) as this site.
         </p>
       </Block>
       <Block title="6. What a challenge can prove, and what it cannot" id="challenge">
@@ -120,7 +120,7 @@ export default function MethodPage() {
         <p>
           Assumptions behind &quot;exactly one Liquidate&quot;: in Morpho Blue&apos;s source the oracle&apos;s price() is a view function, so it is reached through a
           STATICCALL and cannot change state or liquidate; the allowlisted tokens have no transfer hooks; the allowlisted rate model makes no outside calls. The stock
-          tokens can be upgraded by their issuer: if one ever gains a transfer hook, the the list is no longer safe to rely on and a new ledgerquot;exactly onethe list is no longer safe to rely on and a new ledgerquot; argument no longer holds and a new ledger with a new list must be deployed
+          tokens can be upgraded by their issuer: if one ever gains a transfer hook, the &quot;exactly one Liquidate&quot; argument no longer holds for its markets and a new ledger with a new list must be deployed
           (nobody can edit the list of a deployed ledger).
         </p>
       </Block>

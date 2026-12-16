@@ -1,5 +1,6 @@
 "use client";
 
+import { plural } from "@/lib/stage";
 import { useState } from "react";
 import { encodeFunctionData, type Hex } from "viem";
 import { CONTRACTS } from "@/config/contracts";
@@ -86,7 +87,7 @@ export function DayCheck(p: Props) {
           reason: "This site's leaves do not hash to the published root, so they cannot serve as evidence. A challenge needs the leaves the publisher used.",
         });
       } else {
-        if (leaves.length && leaves.length <= 512) await probe(`Totals: rebuild all ${leaves.length} leaves on chain and compare the sums`, enc("challengeTotals", [p.day, leaves]));
+        if (leaves.length && leaves.length <= 512) await probe(`Totals: rebuild all ${plural(leaves.length, "leaf", "leaves")} on chain and compare the sums`, enc("challengeTotals", [p.day, leaves]));
         // Raw-transaction checks for every leaf this browser read differently from the published one.
         const differs = mine ? leaves.filter((l) => !mine.leaves.some((m) => leafHash(m) === leafHash(l))) : [];
         for (const l of differs.slice(0, 5)) {
@@ -163,7 +164,7 @@ export function DayCheck(p: Props) {
       {mine ? (
         <div className="cx-card grid gap-2 p-5" data-testid="day-result">
           <p className="cx-label">
-            Read by this browser: blocks {mine.fromBlock.toLocaleString("en-US")} to {mine.toBlock.toLocaleString("en-US")}, {mine.leaves.length} leaves
+            Read by this browser: blocks {mine.fromBlock.toLocaleString("en-US")} to {mine.toBlock.toLocaleString("en-US")}, {plural(mine.leaves.length, "leaf", "leaves")}
           </p>
           <p className="cx-mono text-[13px] [overflow-wrap:anywhere]" data-testid="day-root-browser">
             root {mine.leaves.length ? mine.root : ZERO32}

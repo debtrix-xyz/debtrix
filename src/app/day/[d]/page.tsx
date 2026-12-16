@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { plural } from "@/lib/stage";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { explorerTx } from "@/config/brand";
@@ -51,7 +52,7 @@ export default async function DayPage({ params }: { params: Promise<{ d: string 
             {v.root}
           </span>
           <span className="text-[13px] text-[var(--color-dim)]">
-            {t.count} leaves · blocks {t.firstBlock.toString()}–{t.lastBlock.toString()} ·{" "}
+            {plural(t.count, "leaf", "leaves")} · blocks {t.firstBlock.toString()}–{t.lastBlock.toString()} ·{" "}
             <a className="cx-link" href={`/api/day/${dayLabel(day)}`}>
               leaves as JSON
             </a>
