@@ -6,7 +6,7 @@
 //   public/brand/debtrix-mark-trim.webp   the mark trimmed to its artwork, 256 px high (CSS mask in the header and footer)
 //   public/brand/debtrix-logo.webp        the owner's square logo, 1024 px (from <square.jpg>)
 //   public/brand/debtrix-banner.webp      the owner's 3:1 banner, 1500x500 (from <banner.jpg>)
-//   src/app/icon.png, src/app/apple-icon.png, src/app/favicon.ico (16/32/48), the mark on the site's dark tile
+//   src/app/icon.png (512), src/app/apple-icon.png (180), src/app/favicon.ico (16/32/48), the mark on the site's black tile
 //   src/app/opengraph-image.jpg         the share image: the owner's banner art (mark + wordmark) with the slogan drawn below
 // and writes OG_V in src/lib/seo.ts (first 8 hex of the share image's sha256) for cache busting.
 import sharp from "sharp";
@@ -20,7 +20,7 @@ if (!markSrc) {
   process.exit(2);
 }
 const p = (x) => fileURLToPath(new URL(`../${x}`, import.meta.url));
-const NIGHT = "#01040e";
+const NIGHT = "#000000";
 const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
 const hash = (b) => createHash("sha256").update(b).digest("hex").slice(0, 8);
 mkdirSync(p("public/brand"), { recursive: true });
@@ -63,13 +63,13 @@ writeFileSync(p("public/brand/debtrix-mark.webp"), await sharp(square).resize(51
 if (squareSrc) writeFileSync(p("public/brand/debtrix-logo.webp"), await sharp(readFileSync(squareSrc)).resize(1024, 1024).webp({ quality: 88 }).toBuffer());
 if (bannerSrc) writeFileSync(p("public/brand/debtrix-banner.webp"), await sharp(readFileSync(bannerSrc)).resize(1500, 500).webp({ quality: 86 }).toBuffer());
 
-// App icons: the mark on the site's dark tile, about 72 % of the tile (86 % at 16 and 32 px, so the F stays readable).
+// App icons: the mark on the site's black tile, about 72 % of the tile (90 % at 16 and 32 px, so the D stays readable).
 const tile = async (size) =>
   sharp({ create: { width: size, height: size, channels: 4, background: NIGHT } })
-    .composite([{ input: await sharp(square).resize(Math.round(size * (size <= 32 ? 0.86 : 0.72)), Math.round(size * (size <= 32 ? 0.86 : 0.72))).png().toBuffer(), gravity: "center" }])
+    .composite([{ input: await sharp(square).resize(Math.round(size * (size <= 32 ? 0.9 : 0.72)), Math.round(size * (size <= 32 ? 0.9 : 0.72))).png().toBuffer(), gravity: "center" }])
     .png()
     .toBuffer();
-writeFileSync(p("src/app/icon.png"), await tile(192));
+writeFileSync(p("src/app/icon.png"), await tile(512));
 writeFileSync(p("src/app/apple-icon.png"), await tile(180));
 
 // favicon.ico: 16, 32 and 48 px RGBA PNG entries in one ICO container.
@@ -97,9 +97,9 @@ let ogBuf = null;
 if (bannerSrc) {
   const art = await sharp(readFileSync(bannerSrc)).resize(1200, 400).extract({ left: 0, top: 30, width: 1200, height: 330 }).png().toBuffer();
   const text = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300">
-  <text x="600" y="70" text-anchor="middle" font-family="Manrope, Helvetica, Arial, sans-serif" font-weight="700" font-size="48" fill="#ffffff">Borrow against TSLA on Robinhood Chain?</text>
-  <text x="600" y="130" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="26" fill="#b2b3b6">Every Morpho market that takes a stock token as collateral, in one table.</text>
-  <text x="600" y="200" text-anchor="middle" font-family="Manrope, Helvetica, Arial, sans-serif" font-size="22" fill="#a8cfe0">loan-to-value · oracle · liquidity · rate · Data, not advice</text>
+  <text x="600" y="70" text-anchor="middle" font-family="Manrope, Helvetica, Arial, sans-serif" font-weight="700" font-size="46" fill="#ffffff">The liquidation tape for Robinhood Chain</text>
+  <text x="600" y="130" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="26" fill="#b2b3b6">Every liquidation on its Morpho Blue lending markets, as it happens.</text>
+  <text x="600" y="200" text-anchor="middle" font-family="Manrope, Helvetica, Arial, sans-serif" font-size="22" fill="#ccff00">collateral seized · discount · caller · bad debt · Data, not advice</text>
 </svg>`;
   ogBuf = await sharp({ create: { width: 1200, height: 630, channels: 3, background: "#000000" } })
     .composite([

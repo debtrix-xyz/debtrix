@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   title: { default: HOME_TITLE, template: `%s | ${BRAND.name}` },
   description: HOME_DESCRIPTION,
   applicationName: BRAND.name,
-  icons: { icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/icon.png", type: "image/png", sizes: "192x192" }], apple: "/apple-icon.png" },
+  icons: { icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/icon.png", type: "image/png", sizes: "512x512" }], apple: "/apple-icon.png" },
   ...(DOMAIN_LIVE ? {} : { robots: { index: false, follow: true } }),
 };
 

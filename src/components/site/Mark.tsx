@@ -1,27 +1,23 @@
 /*
- * DEBTRIX mark, drawn for this project: a pixel "D" built from square cells, with one cell broken off at the lower right (a
- * position's collateral seized and carried away). Cells take the current colour, or green for the brand version.
+ * DEBTRIX mark: the owner's pixel "D" (public/brand/debtrix-mark-trim.webp, trimmed to its artwork, 248x256), used as a CSS
+ * mask so it takes the brand lime or the current colour. The mark is one colour, so the mask keeps it intact.
  */
-const CELLS: [number, number][] = [
-  [0, 0], [1, 0], [2, 0], [3, 0],
-  [0, 1], [4, 1],
-  [0, 2], [4, 2],
-  [0, 3], [4, 3],
-  [0, 4], [1, 4], [2, 4],
-];
-export const MARK_CELLS = CELLS;
-/** The cell that left the block, offset down and right. */
-export const MARK_LOOSE: [number, number] = [4.35, 4.35];
+const MARK_RATIO = 248 / 256;
 
 export function BrandMark({ size = 24, className = "", tone = "brand" }: { size?: number; className?: string; tone?: "brand" | "current" }) {
-  const fill = tone === "brand" ? "#ccff00" : "currentColor";
+  const mask = "url(/brand/debtrix-mark-trim.webp) center / contain no-repeat";
   return (
-    <svg width={size} height={size} viewBox="-0.3 -0.3 5.9 5.9" className={className} aria-hidden="true">
-      {CELLS.map(([x, y]) => (
-        <rect key={`${x}-${y}`} x={x + 0.06} y={y + 0.06} width="0.88" height="0.88" fill={fill} />
-      ))}
-      <rect x={MARK_LOOSE[0]} y={MARK_LOOSE[1]} width="0.88" height="0.88" fill={fill} opacity="0.55" />
-    </svg>
+    <span
+      aria-hidden="true"
+      className={`inline-block shrink-0 ${className}`}
+      style={{
+        width: Math.round(size * MARK_RATIO),
+        height: size,
+        background: tone === "brand" ? "#ccff00" : "currentColor",
+        WebkitMask: mask,
+        mask,
+      }}
+    />
   );
 }
 

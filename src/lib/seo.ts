@@ -3,7 +3,7 @@ import { BRAND, CHAIN, DOMAIN_LIVE, hasGithub } from "@/config/brand";
 import { ledgerSentence } from "@/config/contracts";
 
 /** Share image version: bump when src/app/opengraph-image.jpg changes. */
-export const OG_V = "1e875e41";
+export const OG_V = "81004e0a";
 export const OG_ALT = `${BRAND.name}: the liquidation tape for the Morpho Blue lending markets on ${CHAIN.name}.`;
 
 export const HOME_TITLE = `${BRAND.name} | Liquidation tape for lending markets on ${CHAIN.name}`;

@@ -8,9 +8,9 @@ const CA: string = "TBA";
 /**
  * True once the domain serves this site. While false, pages carry noindex and a production *.vercel.app host is served as is
  * instead of redirecting to a domain that does not serve the site.
- * 15 Dec 2026: debtrix.xyz answers NXDOMAIN (the owner is buying it), so false. The lead flips it once the host serves the site.
+ * 16 Dec 2026: debtrix.xyz serves this site on Coolify (/api/health ok, www redirects), so true.
  */
-export const DOMAIN_LIVE = false;
+export const DOMAIN_LIVE = true;
 
 export const isAddress = (v: string): v is `0x${string}` => /^0x[0-9a-fA-F]{40}$/.test(v);
 
@@ -21,8 +21,8 @@ const SLUG = "debtrix";
 /** Shown upper case everywhere. The only place the ticker is written. */
 const TICKER = "DBTX";
 const DOMAIN = "debtrix.xyz";
-/** X account of the project. Empty (the order gave only https://x.com/ on 15 Dec 2026) hides X links, twitter:site and sameAs. */
-const X_HANDLE: string = "";
+/** X account of the project (owner, 16 Dec 2026). Empty would hide X links, twitter:site and sameAs. */
+const X_HANDLE: string = "debtrix_xyz";
 
 export const BRAND = {
   name: NAME,
@@ -47,8 +47,8 @@ export const BRAND = {
   x: X_HANDLE ? `https://x.com/${X_HANDLE}` : "",
   hasX: X_HANDLE.length > 0,
   xHandle: X_HANDLE ? `@${X_HANDLE}` : "",
-  /** Public source repository. Empty (none yet on 12 Dec 2026) hides the footer link, sameAs, llms.txt and /api/proof source. */
-  github: "" as string,
+  /** Public source repository (GitHub Team account debtrix-xyz, 16 Dec 2026). Empty would hide the footer link, sameAs, llms.txt and /api/proof source. */
+  github: "https://github.com/debtrix-xyz/debtrix" as string,
   /** Fallback address for private security reports. */
   securityEmail: `security@${DOMAIN}`,
   ca: CA,
